@@ -104,52 +104,52 @@ def memoparse(origsent: str, escape: bool = True):
             sastadev.conf.settings.LOGGER.error('parsing failed:', r1.status, r1.reason, sent)
             return None
 
-def storeparse(origsent: str, escape: bool = True):
-    '''
-    The function *parse* invokes the alpino parser (over the internet, so an internet connection is required) to parse
-    the string *origsent*.
-    The parameter *escape* can be used to escape symbols that have a special meaning
-    for Alpino. Its default value is *True*.
-
-    This function uses parsetree stored in a dictionaru.
-
-    '''
-    if isempty(origsent):
-        sastadev.conf.settings.LOGGER.error(f'No parse tree found for (empty) <{origsent}>')
-        return None
-    if escape:
-        sent = escape_alpino_input(origsent)
-    else:
-        sent = origsent
-    if sent in storedparsesdict:
-        storedparsecopy = copy.deepcopy(storedparsesdict[sent])
-        return storedparsecopy
-    encodedsent = urllib.parse.quote(sent)
-    fullurl = gretelurl.format(encodedsent)
-    try:
-        r1 = urllib.request.urlopen(fullurl)
-    except urllib.request.HTTPError as e:
-        sastadev.conf.settings.LOGGER.error('{}: parsing <{}> failed'.format(e, sent))
-        return None
-    except urllib.error.URLError as e:
-        sastadev.conf.settings.LOGGER.error('{}: parsing <{}> failed'.format(e, sent))
-        return None
-    else:
-        if 300 > r1.status >= 200:
-            streebytes = r1.read()
-            # print(streebytes.decode('utf8'))
-            try:
-                stree = lxml.etree.fromstring(streebytes)
-            except lxml.etree.XMLSyntaxError as e:
-                sastadev.conf.settings.LOGGER.error(f'Error: {e} for {sent}')
-                stree = None
-            if stree is not None:
-                streecopy = copy.deepcopy(stree)
-                storedparsesdict[sent] = streecopy
-            return stree
-        else:
-            sastadev.conf.settings.LOGGER.error('parsing failed:', r1.status, r1.reason, sent)
-            return None
+# def storeparse(origsent: str, escape: bool = True):
+#     '''
+#     The function *parse* invokes the alpino parser (over the internet, so an internet connection is required) to parse
+#     the string *origsent*.
+#     The parameter *escape* can be used to escape symbols that have a special meaning
+#     for Alpino. Its default value is *True*.
+#
+#     This function uses parsetree stored in a dictionaru.
+#
+#     '''
+#     if isempty(origsent):
+#         sastadev.conf.settings.LOGGER.error(f'No parse tree found for (empty) <{origsent}>')
+#         return None
+#     if escape:
+#         sent = escape_alpino_input(origsent)
+#     else:
+#         sent = origsent
+#     if sent in storedparsesdict:
+#         storedparsecopy = copy.deepcopy(storedparsesdict[sent])
+#         return storedparsecopy
+#     encodedsent = urllib.parse.quote(sent)
+#     fullurl = gretelurl.format(encodedsent)
+#     try:
+#         r1 = urllib.request.urlopen(fullurl)
+#     except urllib.request.HTTPError as e:
+#         sastadev.conf.settings.LOGGER.error('{}: parsing <{}> failed'.format(e, sent))
+#         return None
+#     except urllib.error.URLError as e:
+#         sastadev.conf.settings.LOGGER.error('{}: parsing <{}> failed'.format(e, sent))
+#         return None
+#     else:
+#         if 300 > r1.status >= 200:
+#             streebytes = r1.read()
+#             # print(streebytes.decode('utf8'))
+#             try:
+#                 stree = lxml.etree.fromstring(streebytes)
+#             except lxml.etree.XMLSyntaxError as e:
+#                 sastadev.conf.settings.LOGGER.error(f'Error: {e} for {sent}')
+#                 stree = None
+#             if stree is not None:
+#                 streecopy = copy.deepcopy(stree)
+#                 storedparsesdict[sent] = streecopy
+#             return stree
+#         else:
+#             sastadev.conf.settings.LOGGER.error('parsing failed:', r1.status, r1.reason, sent)
+#             return None
 
 
 def getyieldstr(tree):
@@ -222,27 +222,29 @@ def test1() -> None:
     with open('previewurl.txt', 'w', encoding='utf8') as outfile:
         print(thepreviewurl, file=outfile)
 
-parse = storeparse
 
+parse = memoparse
 
-# storedparsespath = os.path.join(sastadev.conf.settings.SD_DIR, 'data', 'storedparses')
-storedparsespath = os.path.join(SD_DIR, 'data', 'storedparses')
-storedparsesfilename = 'storedparses.xml'
-storedparsesfullname = os.path.join(storedparsespath, storedparsesfilename)
-storedparsesdict = {}
-
-start_time = time.time()
-if os.path.exists(storedparsesfullname):
-    fulltreebank = lxml.etree.parse(storedparsesfullname)
-    treebank = fulltreebank.getroot()
-    for tree in treebank:
-        mwustr = getyieldstr(tree)
-        storedparsesdict[mwustr] = copy.deepcopy(tree)
-end_time = time.time()
-duration = end_time - start_time
-timing_message = f'reading stored parses took: {duration:.2f} seconds'
-print(timing_message)
-junk = 0
+# the next put off#
+#
+# # storedparsespath = os.path.join(sastadev.conf.settings.SD_DIR, 'data', 'storedparses')
+# storedparsespath = os.path.join(SD_DIR, 'data', 'storedparses')
+# storedparsesfilename = 'storedparses.xml'
+# storedparsesfullname = os.path.join(storedparsespath, storedparsesfilename)
+# storedparsesdict = {}
+#
+# start_time = time.time()
+# if os.path.exists(storedparsesfullname):
+#     fulltreebank = lxml.etree.parse(storedparsesfullname)
+#     treebank = fulltreebank.getroot()
+#     for tree in treebank:
+#         mwustr = getyieldstr(tree)
+#         storedparsesdict[mwustr] = copy.deepcopy(tree)
+# end_time = time.time()
+# duration = end_time - start_time
+# timing_message = f'reading stored parses took: {duration:.2f} seconds'
+# print(timing_message)
+# junk = 0
 
 if __name__ == '__main__':
     test1()

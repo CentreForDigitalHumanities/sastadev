@@ -1,6 +1,8 @@
 import logging
 
-from sastadev import SD_DIR, alpinoparsing
+from sastadev import SD_DIR
+from sastadev.sentence_parser import parse
+from sastadev import alpinoparsing
 
 
 
@@ -14,6 +16,7 @@ class SastadevConfig:
                  SD_DIR: str = SD_DIR,
                  DATAROOT: str = r'D:\Dropbox\jodijk\Utrecht\Projects\SASTADATA',
                  PARSE_FUNC=alpinoparsing.parse
+                 # PARSE_FUNC = parse
                  ):
         self.ALPINO_HOST = ALPINO_HOST
         self.ALPINO_PORT = ALPINO_PORT

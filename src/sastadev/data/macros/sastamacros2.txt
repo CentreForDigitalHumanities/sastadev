@@ -126,7 +126,7 @@ advBBt = """
  (@pt="bw" and %BB% and %temp% )
 """
 
-nonclausalparentnode = """ (parent::node[@cat="np"] or parent::node[@cat="pp"] or parent::node[@cat="ap"] or parent::node[@cat="advp"])
+nonclausalparentnode = """ (parent::node[@cat="np"] or parent::node[@cat="pp"] or parent::node[@cat="ap"] or parent::node[@cat="advp"] or parent::node[@cat="detp"])
 """
 
 BB = """ ((@rel="mod" or @rel="dp" or @rel="--" or @rel="nucl" or @rel="whd") and (not(%nonclausalparentnode%) or %adjmodwwBB%))
@@ -380,10 +380,10 @@ test_STAP_BB_o = """ (  %bbo_pt% or %bbo_cat% or %bbo_mwu%) and
 bijvbep = """( (%corebijvbep% or %onbepvnwmod% or %twdet% or %twconjdet% or %apdet% or %app% or %detn% or %detnp% or %possdetp% or %mwpbijvbep%) and not(%adjmodwwBB%))
 """
 
-corebijvbep = """ (@rel="mod" and not(@pt="bw" or @cat="advp" or @cat="rel") and parent::node[@cat="np" and not(node[@rel="hd" and @lcat="ap"])])
+corebijvbep = """ (@rel="mod" and not(@pt="bw" or @cat="advp" or @cat="rel") and parent::node[@cat="np" and not(node[@rel="hd" and (@pt="vnw" and (@lcat="ap" or @pos="adj"))])])
 """
 
-onbepvnwmod = """ (@rel="det" and @pt="vnw" and @vwtype="onbep")
+onbepvnwmod = """ (@rel="det" and ((@pt="vnw" and @vwtype="onbep") or (@cat="detp" and node[@rel="hd" and @pt="vnw" and @vwtype="onbep"])))
 """
 
 twdet = """ (@pt="tw" and @rel="det")

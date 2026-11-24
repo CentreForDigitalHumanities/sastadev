@@ -20,6 +20,7 @@ from typing import Dict, List, Set, Tuple
 
 StrPair = Tuple[str, str]
 
+# next eplacede by lexicon w_pc_exceptions_dict and treetransform
 tarsp_wvzexceptions: Set[StrPair] = {('hebben', 'van'),  # hebben can occur with pc/van but only in fixed expressions: last hebben van, spijt hebben van
                                      ('slaan', 'op'),  # of course correct but not used in this sense with very young children
                                      ('lukken', 'in'), \
@@ -45,6 +46,7 @@ tarsp_wvzexceptions: Set[StrPair] = {('hebben', 'van'),  # hebben can occur with
                                      ('gaan', 'overheen'),
                                      ('gaan', 'tussendoor'),
                                      ('gaan', 'voor'),
+                                     # ('gaan', 'met'),      # added because of new parsers should lead to as mod not an ld
                                      ('hebben', 'af'),
                                      ('hebben', 'uit'),
                                      ('helpen', 'bij'),

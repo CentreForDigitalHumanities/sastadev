@@ -152,7 +152,7 @@ from lxml import etree
 from sastadev import compounds
 from sastadev.allresults import (AllResults, mkresultskey, scores2counts,
                                  showreskey)
-import sastadev.alpinoparsing
+# import sastadev.alpinoparsing
 from sastadev.childesspellingcorrector import (children_correctionsdict, children_correctionsfullname,
                                                adult_correctionsdict, adult_correctionsfullname)
 from sastadev.conf import settings
@@ -230,6 +230,12 @@ tarsp = 'tarsp'
 stap = 'stap'
 asta = 'asta'
 gramat = 'gramat'
+
+default_bronze_files = {tarsp: os.path.join(settings.DATAROOT, 'test_tarsp', bronzefolder, 'test_tarsp_bronze.xlsx'),
+                        stap: os.path.join(settings.DATAROOT, 'test_stap', bronzefolder, 'test_stap_bronze.xlsx'),
+                        asta: os.path.join(settings.DATAROOT, 'test_asta', bronzefolder, 'test_asta_bronze.xlsx'),
+                       }
+
 
 codepath = os.path.dirname(os.path.abspath(__file__))
 methodspath = os.path.join(codepath, 'data', 'methods')
@@ -1069,7 +1075,7 @@ def main():
 
     # print('annotationfilename=', options.annotationfilename, file=sys.stderr )
 
-    # read the annotation reference file if available, otherwise the gold file, otherwise quit
+    # read the annotation reference file if available, otherwise the gold file, otherwise the default reference file
     goldscores = {}
     if options.annotationfilename != '' and os.path.exists(options.annotationfilename):
         settings.LOGGER.info('Reading Bronze reference...')
@@ -1099,9 +1105,24 @@ def main():
         else:
             reffilename = options.goldcountsfilename
     else:
-        settings.LOGGER.error(
-            'Neither an annotationfile nor a goldfile, nor a gold count file specified. Aborting')
-        exit(1)
+        message = 'Neither an annotationfile nor a goldfile, nor a gold count file specified or found. Using the default bronze file.'
+        settings.LOGGER.warning(message)
+        print(f'WARNING: {message}')
+        reffilename = default_bronze_files[themethod.name]
+        settings.LOGGER.info(f'Reading Bronze reference ({reffilename})...')
+        allannutts, richexactgoldscores = get_golddata(
+            reffilename, themethod, options.includeimplies)
+        annuttcount = len(allannutts)
+        exactgoldscores = richscores2scores(richexactgoldscores)
+        richgoldscores = richexact2global(richexactgoldscores)
+        goldscores = richscores2scores(richgoldscores)
+        goldcounts = scores2counts(goldscores)
+        goldcountfilename = reffilename + ".goldcount.tsv.txt"
+        goldcountfile = open(goldcountfilename, 'w', encoding='utf8')
+        for el in goldcounts:
+            print(el, goldcounts[el], sep=tab, file=goldcountfile)
+        goldcountfile.close()
+
 
     # read in the silver references if available otherwise equalt o the boronze data
     if options.platinuminfilename != '' and os.path.exists(options.platinuminfilename):
@@ -1586,8 +1607,8 @@ def main():
     else:
         percentagecompletion2str = 'N/A'
 
-    # write the parses in the parse tree dictionary  to a treebank file
-    writetb(sastadev.alpinoparsing.storedparsesdict, sastadev.alpinoparsing.storedparsesfullname)
+    # write the parses in the parse tree dictionary  to a treebank file; put off we use a different parser (docker)
+    # writetb(sastadev.alpinoparsing.storedparsesdict, sastadev.alpinoparsing.storedparsesfullname)
 
     finalmessagetemplate1 = '{} measures, {} undefined, {} defined,  of which {} invalid.'
     finalmessagetemplate2 = '{} measures defined for a non empty gold score out of {} ({}).'

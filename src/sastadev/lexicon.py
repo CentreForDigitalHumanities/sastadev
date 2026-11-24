@@ -472,9 +472,13 @@ valid_asta_words_filename = "valid_asta_words.txt"
 valid_asta_words_fullname = os.path.join(settings.SD_DIR, lexiconfoldername, valid_asta_words_filename)
 valid_asta_words_lexicon = initializelexicon(valid_asta_words_fullname)
 
+w_pc_exceptions_filename = 'w_pc_exceptions.txt'
+w_pc_exceptions_fullname = os.path.join(settings.SD_DIR, lexiconfoldername, w_pc_exceptions_filename)
+w_pc_exceptions_set = initializelexicon(w_pc_exceptions_fullname)
+w_pc_exceptions_dict = {(w, vz): rel for w, vz, rel in w_pc_exceptions_set}
 
-# validnouns is intended for nous  that Alpino assigns frame (both,both, both) but that are valid Dutch words
-validnouns = {'knijper', 'roosvicee'}
+# validnouns is intended for nouns  that Alpino assigns frame (both,both, both) but that are valid Dutch words
+validnouns = {'knijper', 'roosvicee', 'kinderbadje'}
 
 lemmalexiconfilename = 'lemmalexicon.txt'
 lemmalexiconfullname = os.path.join(settings.SD_DIR, lexiconfoldername, lemmalexiconfilename)

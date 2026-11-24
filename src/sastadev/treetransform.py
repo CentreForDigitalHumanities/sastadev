@@ -2,8 +2,8 @@ import copy
 from sastadev.basicreplacements import get_pronadv_head_lemma
 from sastadev.conf import settings
 from sastadev.eenbeetje import transform_eenbeetje
-from sastadev.generatemacros import tarsp_wvzexceptions
-from sastadev.lexicon import adj_no_pp_lexicon, compoundsep, disambig_words, lemmalexicon
+#from sastadev.generatemacros import tarsp_wvzexceptions
+from sastadev.lexicon import adj_no_pp_lexicon, compoundsep, disambig_words, lemmalexicon, w_pc_exceptions_dict
 from sastadev.macros import expandmacros
 from sastadev.methods import MethodName, tarsp
 from sastadev.postnominalmodifiers import transformbwinnp, transformppinnp, transformmodRinnp, transform_met_np_pp, \
@@ -540,8 +540,9 @@ def transform_w_vz(instree: SynTree) -> SynTree:
         pc = find1(verb, '../node[@rel="pc"]')
         if pc is not None:
             pc_vz_lemma = get_pc_head_lemma(pc)
-            if (verb_lemma,pc_vz_lemma) in tarsp_wvzexceptions:
-                pc.set('rel', 'ld')
+            if (verb_lemma,pc_vz_lemma) in w_pc_exceptions_dict:
+                rel = w_pc_exceptions_dict[(verb_lemma, pc_vz_lemma)]
+                pc.set('rel', rel)
     return stree
 
 def get_pc_head_lemma(pc: SynTree) -> str:

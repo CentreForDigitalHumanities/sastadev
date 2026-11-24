@@ -4,14 +4,16 @@ from typing import List
 
 from lxml import etree
 
+from sastadev.conf import settings
 from sastadev.__main__ import mkerrorreport
-from sastadev.alpinoparsing import parse
+#from sastadev.alpinoparsing import parse
 from sastadev.correctionparameters import CorrectionParameters
 from sastadev.correcttreebank import correcttreebank, corrn, errorwbheader
 from sastadev.targets import target_all
 from sastadev.xlsx import mkworkbook
 
 tarsp = 'tarsp'
+alpinoparse = settings.PARSE_FUNC
 
 def write2excel(allorandalts, base):
     errorloggingfullname = f'{base}_errorlogging.xlsx'
@@ -58,7 +60,7 @@ method = options.method
 
 # here we create the input treebank
 sample = ['die dicht', 'ik smeer op de andere been', 'die boek ook plaatje']
-parses = [parse(utt) for utt in sample]
+parses = [alpinoparse(utt) for utt in sample]
 treebank = etree.Element('treebank')
 treebank.extend(parses)
 
