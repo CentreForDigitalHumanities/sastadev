@@ -750,7 +750,7 @@ def mk_missing_measures_report(stage: int, allresults: AllResults, thequeries: Q
                                ]
         #implied_queries = [qid for qid in raw_unscored_queries if any([el for el in implied_qid[qid] if qid in implied ])]
 
-def mk_toelichting(allresults: AllResults, thequeries: QueryDict):
+def mk_toelichting(allresults: AllResults, thequeries: QueryDict) -> str:
 
     report_data = ReportData(sample_name = getbasename(allresults.filename), speaker_metadata=allresults.speaker_metadata)
 
@@ -797,10 +797,14 @@ def mk_toelichting(allresults: AllResults, thequeries: QueryDict):
     lastpars = ["","", f"Dit rapport is automatisch gegenereerd door SASTA {versie} {bywhom} op {datum}."]
 
     full_report.extend(lastpars)
+    report = '\n'.join(full_report)
 
-    outfullname = get_toelichting_filename(allresults.filename, '_form_toelichting')
-    with open(outfullname, 'w', encoding='utf-8') as outfile:
-        print('\n'.join(full_report), file=outfile)
+    if settings.WRITE_OUTPUT_FILES:
+        outfullname = get_toelichting_filename(allresults.filename, '_form_toelichting')
+        with open(outfullname, 'w', encoding='utf-8') as outfile:
+            print(report, file=outfile)
+
+    return report
 
 def get_GZW(allresults: AllResults) -> tuple:
     word_counts = [wc for _, wc in allresults.commwordcounts]

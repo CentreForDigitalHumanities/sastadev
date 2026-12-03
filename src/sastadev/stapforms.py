@@ -69,6 +69,9 @@ def data2rowtuples(data):
 
 
 def makestapform(allresults, _, basexl=basexl, in_memory=False):
+    if not in_memory and not settings.WRITE_OUTPUT_FILES:
+        return None
+
     if not in_memory:
         # copy the basexl to a new one with the appropriate name
         #(base, ext) = os.path.splitext(allresults.filename)

@@ -177,6 +177,9 @@ def val2str(aval):
 def mktarspform(allresults, _, in_memory=False):
     global basesheet
 
+    if not in_memory and not settings.WRITE_OUTPUT_FILES:
+        return None
+
     if not in_memory:
         target = getformfilename(allresults.filename, tarspformsuffix)
         #(base, ext) = os.path.splitext(allresults.filename)

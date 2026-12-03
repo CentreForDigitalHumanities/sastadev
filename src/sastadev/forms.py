@@ -23,5 +23,5 @@ def get_toelichting_filename(infullname, suffix):
     if lastfolder == intreebanksfolder:
         formname = os.path.join(core, formsfolder, filebase + suffix + toelichting_ext)
     else:
-        formname = base + suffix + formext
+        formname = base + suffix + toelichting_ext
     return formname
