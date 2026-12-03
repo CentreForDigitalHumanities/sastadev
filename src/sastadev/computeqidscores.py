@@ -32,8 +32,6 @@ QId_F1_Dict = Dict[QId, float]
 UttId_ExactResults_Dict = Dict[UttId, ExactResults]
 
 outpath = os.path.join(settings.SD_DIR, datafolder, scores_by_qid_folder)
-if not os.path.exists(outpath):
-    os.makedirs(outpath)
 
 qidheader = ['qid', 'recall', 'precision', 'f1']
 
@@ -141,6 +139,7 @@ def get_qidscores_fullname(methodname) -> str:
 
 
 def store_qidscores(methodname, scoresdict: QId_Scores_Dict) -> None:
+    os.makedirs(outpath, exist_ok=True)
     table = [[qid] + list(scores) for qid, scores in scoresdict.items()]
     wb = mkworkbook(get_qidscores_fullname(methodname), [qidheader], table, freeze_panes=(1, 1))
     wb.close()
