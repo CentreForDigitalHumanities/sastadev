@@ -29,6 +29,7 @@ from sastadev.toe import x_isnominal, x_is_nominal_phrase
 from sastadev.treebankfunctions import (adjacent, complrels, compoundsep, find1,
                                         get_ww_dependent_verbs, get_left_siblings,
                                         getattval, get_next_word, get_node, getnodeyield, get_word, getuttid,
+                                        infl_rbrother,
                                         indextransform, mdbasedquery,
                                         mdnameonlyxpathtemplate, parent, getsentence, getorigutt, getxsid,
                                         omitted_er_is_expletive, trueclausecats, find_omitted_phrase)
@@ -837,6 +838,8 @@ def adj_no_e_error(stree: SynTree) -> List[SynTree]:
                 if not endsinschwa_n(gav(cand_adj, 'word')) and
                    not endsinschwa(gav(cand_adj, 'word'))]
     results = [adj for adj in adjs if get_adj_n_pair(adj) not in type_I_adj_n_pairs]
+    # exclude e-less adjectives that precede the determne such as in 'heel het huis', 'al het water'  @@ still to put on and test
+    results= [adj for adj in results if gav(infl_rbrother(adj, stree), 'rel') != 'det' ]
 
 
     return results

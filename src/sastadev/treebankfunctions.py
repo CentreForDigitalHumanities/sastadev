@@ -1844,7 +1844,7 @@ def infl_lbrother(node: SynTree, tree: SynTree) -> Optional[SynTree]:
     """
     nodeyield = getnodeyield(tree)
     for i, n in enumerate(nodeyield):
-        if nodeyield[i] == n and i > 0:
+        if nodeyield[i] == node and i > 0:
             return nodeyield[i - 1]
     return None
 
@@ -1857,7 +1857,7 @@ def infl_rbrother(node: SynTree, tree: SynTree) -> Optional[SynTree]:
     """
     nodeyield = getnodeyield(tree)
     for i, n in enumerate(nodeyield):
-        if nodeyield[i] == n and i < len(nodeyield) - 1:
+        if nodeyield[i] == node and i < len(nodeyield) - 1:
             return nodeyield[i + 1]
     return None
 
@@ -2510,14 +2510,21 @@ def normalisebeginend2(stree: SynTree, sortedbegins: List[PositionStr]) -> None:
             stree.attrib['begin'] = minbegin
             stree.attrib['end'] = maxend
 
+def denormalisebeginend(instree: SynTree, sortedbegins: List[PositionStr]) -> Optional[SynTree]:
+    stree = deepcopy(instree)
+    denormalisebeginend2(stree, sortedbegins)
+    return stree
+
+
 def denormalisebeginend2(stree: SynTree, sortedbegins: List[PositionStr]) -> None:
     """
     adapts the begins and ends of a tree to the sortedbegins: first word will get the first sortedbegin, etc
+    Never use this function directly, only use denormalisebeginend, because this function changes the input parameter stree
     :param stree: syntactic structure
     :param sortedbegins: sorted list of begin values of @pt or @pos nodes
     :return: None
     """
-    children = list(stree) if stree is not None else [] # adapt this to seelct only children with tag node (because of
+    children = list(stree) if stree is not None else [] # adapt this to select only children with tag node (because of
     # the  ud extensions)
     for child in children:
         denormalisebeginend2(child, sortedbegins)
@@ -2525,10 +2532,13 @@ def denormalisebeginend2(stree: SynTree, sortedbegins: List[PositionStr]) -> Non
         if children == []:
             nodebegin = getattval(stree, 'begin')
             intnodebegin = int(nodebegin)
-            newbegin = sortedbegins[intnodebegin]
-            newend = str(int(newbegin) + 1)
-            stree.attrib['begin'] = newbegin
-            stree.attrib['end'] = newend
+            if intnodebegin < len(sortedbegins):
+                newbegin = sortedbegins[intnodebegin]
+                newend = str(int(newbegin) + 1)
+                stree.attrib['begin'] = newbegin
+                stree.attrib['end'] = newend
+            else:
+                settings.LOGGER.error(f'Illegal intnodebegin ({intnodebegin}) for {str(sortedbegins)}.\n Ill-formed syntactic structure is likely to arise')
         else:
             (minbegin, maxend) = getbeginend(children)
             stree.attrib['begin'] = minbegin

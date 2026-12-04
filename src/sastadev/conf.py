@@ -1,7 +1,7 @@
 import logging
 
 from sastadev import SD_DIR, alpinoparsing
-
+from sastadev.sentence_parser import parse
 
 
 class SastadevConfig:

@@ -762,7 +762,7 @@ def getauxcorrections(tokensmd: TokenListMD, tree: SynTree) -> List[TokenListMD]
     tokennodes = getnodeyield(tree)
     tokennodesdict = {int(getattval(n, 'begin')): n for n in tokennodes}
     token2nodemap = {token.pos: tokennodesdict[token.pos]
-                     for token in tokens if keycheck(token.pos, tokennodesdict)}
+                     for token in tokens if keycheck(token.pos, tokennodesdict)}  # @@maybe this should be reducedtokens
 
     newtokens = []
     no_zijn_aux = all([not (getattval(tn, 'pt') == 'ww' and getattval(tn, 'lemma') == 'zijn')
@@ -1629,7 +1629,12 @@ def getalternativetokenmds(tokenmd: TokenMD,  tokens: List[Token], tokenctr: int
     newtokenmds: List[TokenMD] = []
     tokennodes = getnodeyield(tree)
 
-    prevtokennode = tokennodes[tokenctr - 1] if tokenctr > 0 else None
+    if tree is None or tokennodes == []:
+        tokens_str = space.join(token.word for token in tokens)
+        settings.LOGGER.error(f'Parsing for utterance {uttid} ({tokens_str}) probably failed. No corrections applied.')
+        return newtokenmds
+
+    prevtokennode = tokennodes[tokenctr - 1] if tokenctr > 0 and tokennodes != [] else None
 
     schwandropfound = False
     postviefound = False
@@ -1881,7 +1886,7 @@ def getalternativetokenmds(tokenmd: TokenMD,  tokens: List[Token], tokenctr: int
                                         cat=correctionlabels.lexicon,
                                         backplacement=bpl_word, penalty=5)
 
-
+    thetokennode = tokennodes[tokenctr] if tokenctr in tokennodes else None
     if getattval(thetokennode, 'pt') == 'n' and \
             getattval(thetokennode, 'getal') == 'ev' and \
             token.word == gav(thetokennode, 'word') and \

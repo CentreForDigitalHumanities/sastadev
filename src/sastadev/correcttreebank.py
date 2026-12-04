@@ -32,7 +32,7 @@ from sastadev.stringfunctions import separate_punctuation
 from sastadev.syllablecount import countsyllables
 from sastadev.targets import get_mustbedone
 from sastadev.tblex import isrealwordnode
-from sastadev.treebankfunctions import (adaptsentence, add_metadata, attach_metadata, denormalisebeginend2, deletewordnodes, fatparse, find1,
+from sastadev.treebankfunctions import (adaptsentence, add_metadata, attach_metadata, denormalisebeginend, deletewordnodes, fatparse, find1,
                                         getattval, getbeginend,
                                         getnodeyield, getorigutt,
                                         getptsubclass,
@@ -397,12 +397,14 @@ def correcttreebank(treebank: Treebank, targets: Targets, correctionparameters: 
         for stree in treebank:
             uttid = getxsid(stree)
             uttno = find1(stree, './/metadata/meta[@name="uttno"]/@value')
+            sentence = getsentence(stree)
             # print(uttid)
             mustbedone = get_mustbedone(stree, targets, correctionparameters.method)
             if mustbedone:
-                # print(uttid)
+                verbose = False
+                if verbose:
+                    print(f'{uttid}: {sentence}')
                 # to implementf
-                sentence = getsentence(stree)
                 newstree, orandalts = correct_stree(stree, corr, correctionparameters)
                 if newstree is not None:
                     errordict = updateerrordict(
@@ -534,7 +536,7 @@ def insertskips(newstree: SynTree, tokenlist: List[Token], stree: SynTree, metad
         if uitloop_parse is None:
             settings.LOGGER.error(f'No parse for {uitloopstring}')
         else:
-            denormalisebeginend2(uitloop_parse, sortedbegins)
+            uitloop_parse = denormalisebeginend(uitloop_parse, sortedbegins)
         uitlooptopnode = find1(uitloop_parse, """.//node[@cat="top"]""") if uitloop_parse is not None else None
         nodestoinsert = [node for node in allnodestoinsert if node not in uitloopnodes]
         uitloopnodestoinsert = [child for child in uitlooptopnode] if uitlooptopnode is not None else []
