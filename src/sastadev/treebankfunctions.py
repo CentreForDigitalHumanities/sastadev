@@ -5,26 +5,39 @@ various treebank functions
 import functools
 import os
 import re
+
 # import logging
 from copy import copy, deepcopy
+
 # import sys
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from more_itertools import unique_everseen
 from lxml import etree
+from more_itertools import unique_everseen
 
 import sastadev.anonymization
+from sastadev import correctionlabels
+
 # from sastadev.lexicon import informlexiconpos, isa_namepart_uc, informlexicon, isa_namepart
 # import lexicon as lex
 from sastadev.conf import settings
-from sastadev import correctionlabels
+
 # from sastadev.macros import expandmacros  # causes import problems
 from sastadev.metadata import Meta, bpl_none
 from sastadev.sastatoken import Token
-from sastadev.sastatypes import (FileName, OptPhiTriple, PhiTriple, Position,
-                                 PositionMap, PositionStr, Span, SynTree,
-                                 UttId)
+from sastadev.sastatypes import (
+    FileName,
+    OptPhiTriple,
+    PhiTriple,
+    Position,
+    PositionMap,
+    PositionStr,
+    Span,
+    SynTree,
+    UttId,
+)
 from sastadev.stringfunctions import allconsonants, string2list
+
 # from sastadev.toe import getantecedentof
 
 
@@ -707,7 +720,7 @@ def number2intstring(numberstr: str) -> str:
 
 def keycheck(key: Any, dict: Dict[Any, Any]) -> bool:
     if key not in dict:
-        settings.LOGGER.error(
+        settings.LOGGER.warning(
             'key {}  not in dictionary. Contents of dictionary:'.format(key))
         for akey, val in dict.items():
             valbgn = getattval(val, 'begin')
