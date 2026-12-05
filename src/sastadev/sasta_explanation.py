@@ -23,6 +23,7 @@ from sastadev.sastatypes import SynTree
 from sastadev.stringfunctions import simple_tokenise, token_normalise
 from sastadev.tokenmd import TokenListMD
 from sastadev import correctionlabels
+from sastadev.treebankfunctions import inflate_start, inflate_step
 
 # import CHAT_Annotation as schat  # put off because it causes an error: AttributeError: module 'CHAT_Annotation' has no attribute 'wordpat'
 
@@ -134,6 +135,21 @@ def get_prefix_and_core(tokens: List[Token], explanation: List[str]) -> Tuple[Li
 
     return prefixtokens, todoxtokens
 
+def get_chat_codes_after_last_token(tree: SynTree) -> List[str]:
+    xtokens, xmetalist = gettokensplusxmeta(tree)
+    last_token_pos = xtokens[-1].pos if xtokens != [] else 0
+    tokenisations = [xm for xm in xmetalist if xm.name == 'tokenisation']
+    tokenisation = tokenisations[0] if tokenisations != [] else None
+    if tokenisation is not None:
+        # we must preserve any chat codes after the finaltokenmultiword explanation
+        postexplanation_chat_tokens = [Token(word, inflate_start + inflate_step * pos) for pos, word in
+                                       enumerate(tokenisation.value)
+                                       if inflate_start + inflate_step * pos > last_token_pos]
+    else:
+        postexplanation_chat_tokens = []
+    post_explanation_words = [token.word for token in postexplanation_chat_tokens]
+    return post_explanation_words
+
 def finaltokenmultiwordexplanation(tree: SynTree) -> Optional[str]:
     # get the multiword explanation and the last tokenposition it occupies
 
@@ -148,10 +164,20 @@ def finaltokenmultiwordexplanation(tree: SynTree) -> Optional[str]:
     for xm in explanations:
         lxm = len(xm.annotationwordlist)
         lastxmpos = xm.annotationposlist[-1]
+        tokenisations = [xm for xm in xmetalist if xm.name == 'tokenisation']
+        tokenisation = tokenisations[0] if tokenisations != [] else None
         postexplanationtokens = [
             token for token in xtokens if token.pos > lastxmpos]
+        last_pet_pos = postexplanationtokens[-1].pos if postexplanationtokens != [] else 1000
+        if tokenisation is not None:
+            # we must preserve any chat codes after the finaltokenmultiword explanation
+            postexplanation_chat_tokens = [Token(word, inflate_start + inflate_step * pos ) for pos, word in enumerate(tokenisation.value)
+                                     if inflate_start + inflate_step * pos > last_pet_pos ]
+        else:
+            postexplanation_chat_tokens = []
         resttokens = [token for token in xtokens if not (
             token.pos > lastxmpos)]
+
 
         # remove initial interjection, interjection + comma, en/maar if these do not occur in the explanation
 
@@ -189,7 +215,10 @@ def finaltokenmultiwordexplanation(tree: SynTree) -> Optional[str]:
         if not alignment_ok:
             result = None
         else:
-            result = resultalignmentstr
+            # we must now add the preserves utterancefinal chat codes
+            post_explanation_words = [token.word for token in postexplanation_chat_tokens]
+            post_explanation_str = space.join(post_explanation_words)
+            result = f'{resultalignmentstr} {post_explanation_str}'
     else:
         result = None
 
@@ -382,6 +411,19 @@ def get_tier_alignment(tokens: List[Token], explanation: str) -> Optional[str]:
 
     return full_alignment
 
+def get_special_alignment(tree: SynTree, explanation: str) -> Optional[str]:
+    nodeyield = tbf.getnodeyield(tree)
+    # we must obtain chat codes that occur after the last real word token
+    post_token_chat_codes = get_chat_codes_after_last_token(tree)
+    tokenlist = [Token(tbf.getattval(node, 'word'), i + 1) for i, node in enumerate(nodeyield)]
+    base_alignment = get_tier_alignment(tokenlist, explanation)
+    if base_alignment is None:
+        alignment = None
+    else:
+        # we must add the chat codes that occur after the last real word token
+        alignment = f'{base_alignment} {space.join(post_token_chat_codes)}'
+    return alignment
+
 def finalexplanation_adapttree(tree: SynTree) -> SynTree:
     # @@TODO: Unfinished@@
     #    alignment = finaltokenmultiwordexplanation(tokensmd,tree)
@@ -391,17 +433,13 @@ def finalexplanation_adapttree(tree: SynTree) -> SynTree:
     if alignment is None:
         explanationstr = getexplanationfromexplanationtier(tree)
         if explanationstr is not None:
-            nodeyield = tbf.getnodeyield(tree)
-            tokenlist = [Token(tbf.getattval(node, 'word'), i+1) for i, node in enumerate(nodeyield)]
-            alignment = get_tier_alignment(tokenlist, explanationstr)
+            alignment = get_special_alignment(tree, explanationstr)
 
     # if needed get it from the xint tier
     if alignment is None:
         explanationstr = getexplanationfromxinttier(tree)
         if explanationstr is not None:
-            nodeyield = tbf.getnodeyield(tree)
-            tokenlist = [Token(tbf.getattval(node, 'word'), i+1) for i, node in enumerate(nodeyield)]
-            alignment = get_tier_alignment(tokenlist, explanationstr)
+            alignment = get_special_alignment(tree, explanationstr)
 
 
     if alignment is not None:
