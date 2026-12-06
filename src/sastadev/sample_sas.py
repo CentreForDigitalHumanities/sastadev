@@ -1,4 +1,5 @@
 from collections import defaultdict
+import copy
 from lxml import etree
 from sastadev.methods import Method
 from sastadev.resultsbyutterance import getexactbyutt
@@ -11,9 +12,10 @@ from typing import Callable, List, Tuple
 
 space = ' '
 
-def sample_sas(treebank: TreeBank, exactresults: ExactResultsDict, select_criterion: Callable,
+def sample_sas(intreebank: TreeBank, exactresults: ExactResultsDict, select_criterion: Callable,
                datasetname: str, xmlfilename:str, method: Method) -> List[SAS_Meta]:
     results = []
+    treebank = copy.deepcopy(intreebank)
     metaresults = []
     for tree in treebank:
         if select_criterion(tree):

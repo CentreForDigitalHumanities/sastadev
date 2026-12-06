@@ -1292,9 +1292,9 @@ def main():
         origtreebank, treebank, annotatedfileresults, scp)
 
     if allresults.analysedtrees != []:
-        treebank = etree.Element('treebank')
+        analysed_trees_treebank = etree.Element('treebank')
         for _, tree in allresults.analysedtrees:
-            treebank.append(tree)
+            analysed_trees_treebank.append(tree)
 
     exactresults = allresults.exactresults
     exactresultsoutput = False
@@ -1317,8 +1317,8 @@ def main():
                            pretty_print=True)
 
     # create the individual trees and filelists for inspection via Tred
-    if treebank is not None:
-        treebank2trees(treebank, dataset, newtreebankfullname)
+    if analysed_trees_treebank is not None:
+        treebank2trees(analysed_trees_treebank, dataset, newtreebankfullname)
 
     # create error file
     errorreportfilename = os.path.join(

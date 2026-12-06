@@ -18,7 +18,7 @@ from lxml import etree
 import os
 from sastadev.conf import settings
 from sastadev.constants import outtreebanksfolder
-from sastadev.datasets import dsname2method
+from sastadev.datasets import dsname2method, alldatasets
 from sastadev.implied_by import get_method_by_name
 from sastadev.methods import getmethodfromfile, Method, tarsp, stap, asta
 from sastadev.sastatypes import SynTree, HeadedTable, TreeBank
@@ -81,7 +81,8 @@ def get_target_data(treebank: TreeBank, method: Method):
 
     return target_data
 
-
+# other postcodes: NA (niet analyseren), OU (onverstaanbare uiting), OD (onverstaanbare delen), H (tbd), HW (herhaalde woorden)
+# more postcodes exc (exclude), EA (elliptic answer), jar (jargon)
 todo, todo_g, todo_xsid, todo_syn, todo_xsyn, vu, skip, extra = 0, 1, 2, 3, 4, 5, 6, 7
 def get_status(tree: SynTree, target_data: TargetData, method: Method, extracount:int=0) -> Tuple[int, int]:
     new_extracount = extracount
@@ -142,19 +143,24 @@ def summary2table(datasummary: dict) -> HeadedTable:
 
 def try_select():
     datasummary = {}
-    dataset_name = 'auristest'
-    method_name = dsname2method[dataset_name]
-    method = get_method_by_name(method_name)
-    inpath = os.path.join(settings.DATAROOT, dataset_name, outtreebanksfolder)
-    raw_treebank_names = os.listdir(inpath)
-    treebank_names = [fn for fn in raw_treebank_names if fn.endswith('.xml')]
-    for treebank_name in treebank_names:
-        treebank_fullname = os.path.join(inpath, treebank_name)
-        fulltreebank = etree.parse(treebank_fullname)
-        treebank = fulltreebank.getroot()
-        target_data = get_target_data(treebank, method)
-        datasummary[(dataset_name, treebank_name)] = target_data
-        junk = 0
+    for dataset in alldatasets:
+        dataset_name = dataset.name
+        # dataset_name = 'auristest'
+        method_name = dsname2method[dataset_name]
+        method = get_method_by_name(method_name)
+        inpath = os.path.join(settings.DATAROOT, dataset_name, outtreebanksfolder)
+        if os.path.exists(inpath):
+            raw_treebank_names = os.listdir(inpath)
+            treebank_names = [fn for fn in raw_treebank_names if fn.endswith('.xml')]
+            for treebank_name in treebank_names:
+                treebank_fullname = os.path.join(inpath, treebank_name)
+                fulltreebank = etree.parse(treebank_fullname)
+                treebank = fulltreebank.getroot()
+                target_data = get_target_data(treebank, method)
+                datasummary[(dataset_name, treebank_name)] = target_data
+                junk = 0
+        else:
+            print(f'Warning: No folder found for: {dataset_name}: {inpath}')
 
     header, table = summary2table(datasummary)
     outfilename = 'utt_selection_stats.xlsx'
