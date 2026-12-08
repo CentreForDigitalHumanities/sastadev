@@ -16,13 +16,17 @@ in principle each utterance uttered by the targe speaker is considered
 from dataclasses import dataclass
 from lxml import etree
 import os
+from sastadev.CHAT_Annotation import CHAT_trailing_off
 from sastadev.conf import settings
 from sastadev.constants import outtreebanksfolder
 from sastadev.datasets import dsname2method, alldatasets
 from sastadev.implied_by import get_method_by_name
+from sastadev.macros import expandmacros
 from sastadev.methods import getmethodfromfile, Method, tarsp, stap, asta
+from sastadev.queryfunctions import vudivers
 from sastadev.sastatypes import SynTree, HeadedTable, TreeBank
-from sastadev.treebankfunctions import find1
+from sastadev.stringfunctions import chatxxxcodes
+from sastadev.treebankfunctions import find1, getattval as gav, getnodeyield, getuttno, getsentence
 from sastadev.xlsx import mkworkbook
 from typing import List, Tuple
 
@@ -43,6 +47,9 @@ target_speaker_xpath = """.//alpino_ds[descendant::meta[@name="role" and @value=
                                        descendant::meta[@name="speaker" and @value="PMA"]
                                       ]"""
 all_utts_xpath  ='.//alpino_ds'
+postcode_values_xpath = """.//xmeta[@name="Postcode"]/@value"""
+vu_xpath = expandmacros(""".//node[%vu_soc_aangp% or %vu_nee_ja%]""")
+
 
 @dataclass
 class TargetData():
@@ -81,50 +88,131 @@ def get_target_data(treebank: TreeBank, method: Method):
 
     return target_data
 
-# other postcodes: NA (niet analyseren), OU (onverstaanbare uiting), OD (onverstaanbare delen), H (tbd), HW (herhaalde woorden)
-# more postcodes exc (exclude), EA (elliptic answer), jar (jargon)
-todo, todo_g, todo_xsid, todo_syn, todo_xsyn, vu, skip, extra = 0, 1, 2, 3, 4, 5, 6, 7
-def get_status(tree: SynTree, target_data: TargetData, method: Method, extracount:int=0) -> Tuple[int, int]:
-    new_extracount = extracount
+def get_postcode_values(tree: SynTree) -> List[str]:
+    raw_results = tree.xpath(postcode_values_xpath)
+    results = [clean_postcode_value(val) for val in raw_results]
+    return results
 
+def clean_postcode_value(postcode_value: str) -> str:
+    try:
+        cleanpostcodes = eval(postcode_value)
+    except SyntaxError as e:
+        cleanpostcodes = []
+        settings.LOGGER.error(f'Syntax error in postcode: {postcode_value}. Value ignored')
+    result = cleanpostcodes[0] if len(cleanpostcodes) > 0 else 'none'
+    return result
+
+# other postcodes: A (afvaller), NA (niet analyseren), OU (onverstaanbare uiting), OD (onverstaanbare delen), H (tbd), HW (herhaalde woorden)
+# more postcodes exc (exclude), EA (elliptic answer), jar (jargon)
+toskip_postcodes = ['A', 'EA', 'exc', 'H', 'HW', 'jar', 'NA', 'OU' ]
+
+todo, todo_g, todo_vu, todo_xsid, todo_syn, todo_xsyn, vu, skip, extra, unfinished, ou = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+def get_status(tree: SynTree, target_data: TargetData, method: Method, extracount:int=0) -> Tuple[int, str, int]:
+    new_extracount = extracount
+    postcode_values = get_postcode_values(tree)
+    postcode_value = postcode_values[0] if len(postcode_values) > 0 else 'none'
     if method.name == tarsp:
         shortage = len(target_data.post_g_s) < tarsp_min_utt_count
-        if tree in target_data.post_g_s:
-            result = todo_g
-        elif tree in target_data.xsids:
-            result = todo_xsid
-        elif tree in target_data.post_vu_s:
-            result = vu
-        elif tree in target_data.syns:
-            result = todo_syn
-        elif tree in target_data.xsyns:
-            result = todo_xsyn
-        elif  new_extracount < shortage and tree in target_data.target_speaker_utts:
-            result = extra
-            new_extracount += 1
-        elif tree in target_data.target_speaker_utts:
-            result = todo
     elif method.name == stap:
-        shortage = len(target_data.post_vu_s) < tarsp_min_utt_count
-        if tree in target_data.post_vu_s:
-            result = vu
-        elif tree in target_data.xsids:
-            result = todo_xsid
-        elif tree in target_data.syns:
-            result = todo_syn
-        elif tree in target_data.xsyns:
-            result = todo_xsyn
-        elif  new_extracount < shortage and tree in target_data.target_speaker_utts:
-            result = extra
-            new_extracount += 1
-        elif tree in target_data.target_speaker_utts:
-            result = todo
-    elif method.name == asta:
-        if tree in target_data.target_speaker_utts:
-            result = todo
+        shortage = len(target_data.post_vu_s) < stap_min_utt_count
+    if method.name == tarsp and 'G' in postcode_values:
+        result = todo_g
+    elif method.name == stap and 'VU' in postcode_values:
+        result = todo_vu
+    elif postcode_value in toskip_postcodes:
+        result = skip
+    elif tree in target_data.xsids:
+        result = todo_xsid
+    elif tree in target_data.post_vu_s:
+        result = vu
+    elif tree in target_data.syns:
+        result = todo_syn
+        new_extracount += 1
+    elif tree in target_data.xsyns:
+        result = todo_xsyn
+        new_extracount += 1
+    elif  new_extracount < shortage and tree in target_data.target_speaker_utts:
+        result = extra
+        new_extracount += 1
+    elif tree in target_data.target_speaker_utts and method.name in [tarsp, stap] and shortage  > new_extracount :
+        # additional method-specific conditions
+        if method.name == tarsp:
+            result = select_tarsp_utt(tree, target_data)
+        elif method.name == stap:
+            result = select_stap_utt(tree, target_data)
+        result = extra
+        new_extracount += 1
+    elif tree in target_data.target_speaker_utts and method.name == asta:
+        result = select_asta_utt(tree, target_data)
     else:
-        pass
-    return result, new_extracount
+        uttno = getuttno(tree)
+        sentence = getsentence(tree)
+        settings.LOGGER.warning(f'Unknown utterance configuration for utterance {uttno}: {sentence} ')
+        result = todo
+    return result, postcode_value, new_extracount
+
+
+def select_utt(tree: SynTree, target_data: TargetData, method: Method) -> int:
+    if method.name == tarsp:
+        result = select_tarsp_utt(tree, target_data)
+    elif method.name == stap:
+        result = select_stap_utt(tree, target_data)
+    elif method.name == asta:
+        result = select_asta_utt(tree, target_data)
+    return result
+
+
+
+def select_tarsp_utt(tree: SynTree, target_data: TargetData) -> int:
+    # afvallers p. 31
+    # onverstaanbaar p. 32: must be done by the annotator @ except when the utterance is just xxx/yyy/www
+    if is_single_unintelligible_word(tree):
+        result = ou
+    # afwijkend p. 32: must be done by the annotator
+    # niet af p. 32
+    elif is_unfinished(tree):
+        result = unfinished
+    # twijfel: p. 32: must be done by the annotator
+
+    # Reacties/S verdeling hoort ergens anders
+
+    # vaste uitdrukkingen
+    # @sterotiepe uitdrukkingen still to be implemented
+    elif is_vu_utt(tree):
+        result = vu
+    else:
+        result = todo
+    return result
+
+
+
+def select_stap_utt(tree: SynTree, target_data: TargetData) -> int:
+    result = extra
+    return result
+
+def select_asta_utt(tree: SynTree, target_data: TargetData) -> int:
+    result = todo
+    return result
+
+
+def is_unfinished(tree: SynTree) -> bool:
+    trailing_off = tree.xpath(f""".//xmeta[@name={CHAT_trailing_off}""")
+    result = trailing_off != []
+    return result
+
+def is_vu_utt(tree: SynTree) -> bool:
+    # @sterotiepe uitdrukkingen still to be implemented  
+    vu_word_nodes1 = tree.xpath(vu_xpath)
+    nodeyield = getnodeyield(tree)
+    divers_nodes = vudivers(tree)
+    vu_word_nodes = vu_word_nodes1 + divers_nodes
+    result = all([node in vu_word_nodes or gav(node, 'pt') == 'let' for node in nodeyield])
+    return result
+
+def is_single_unintelligible_word(tree: SynTree) -> bool:
+    nodeyield = getnodeyield(tree)
+    result = all([gav(node, 'word') in chatxxxcodes or gav(node, 'pt') == 'let' for node in nodeyield])
+    return result
 
 
 def summary2table(datasummary: dict) -> HeadedTable:

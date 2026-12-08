@@ -1133,3 +1133,14 @@ strong_phrase = """(%definite_np% or
 				   )"""
 				   
 superlative = """(@graad="sup")"""
+
+vu_divers = """((@lemma!="ja" and @lemma!="nee" and @word!="xxx" and @lemma != "mama" and @word!="xx" and 
+       ((@pt="tsw" and @lemma!="hè") or
+        (@pt="tsw" and @lemma="hè" and @rel="tag" and number(@end)<=number(../node[@rel="nucl"]/@begin)) or
+        ((@lemma="au" or @lemma="hoepla" or @lemma="dag" or @lemma="kijk" or @lemma="hap" or @lemma="aai" ) and
+         (@rel="--" or @rel="sat" or @rel="tag"))  		 
+		 ) )	or  %Tarsp_kijkVU%	 or %Tarsp_hehe%)"""
+		 
+vu_soc_aangp = """(@pt="n" and @word!="hè" and @word!="xxx"  and @word!="xx" and @rel="tag" )"""
+
+vu_nee_ja = """(@lemma="ja" or @lemma="nee")"""
