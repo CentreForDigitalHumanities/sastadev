@@ -28,6 +28,7 @@ comma = ','
 uiting = 'Uiting'
 opmerkingen = 'Opmerkingen'
 sasta_opm = 'SASTA-opm'
+sasta_opm_full = 'SASTA-opmerkingen'
 
 # default header pair
 default_header_pair = (['Uiting', 'Level'], ['Fases', 'Opmerkingen'])
@@ -46,11 +47,13 @@ class AnnotatedUtterance:
     levels: Dict[str, list]
     stages: Dict[str, set]
 
-    def torows(self, maxtokens: int, method: Method) -> Table:
+    def torows(self, maxtokens: int, method: Method, saf1=False) -> Table:
         table  = []
         lhead = len(method_header_pairs[method.name][0])
         ltail = len(method_header_pairs[method.name][1])
         for level in method_levels[method.name]:
+            if saf1 and level in [sasta_opm_full, sasta_opm]:
+                continue
             stages = self.stages[level]
             therow = [self.uttid, get_level_label(level, method)]
             for lst in self.levels[level]:
@@ -76,7 +79,7 @@ def mk_header(maxtokens: int, method: Method) -> List[str]:
     return header
 
 
-def exact2annotated_utterance(uttid: UttId, tokens: List[str], exact: dict, method:Method) -> AnnotatedUtterance:
+def exact2annotated_utterance(uttid: UttId, tokens: List[str], exact: dict, method:Method, saf1=False) -> AnnotatedUtterance:
     ltokens = len(tokens)
     levels = {level:  [[] for _ in range(ltokens + 1)] for level in method_levels[method.name]}
     stages = {level: set() for level in method_levels[method.name]}
@@ -93,6 +96,8 @@ def exact2annotated_utterance(uttid: UttId, tokens: List[str], exact: dict, meth
             thestage = method.queries[qid].fase if method.queries[qid].fase != '' else 0
             val = reskey[1]
             theitem = method.queries[qid].item if val == qid else val
+            if saf1 and thelevel in [sasta_opm_full, sasta_opm]:
+                thelevel = opmerkingen
             if thelevel in levels:
                 if  len(levels[thelevel]) > position:
                     levels[thelevel][position].append(theitem)
@@ -104,7 +109,7 @@ def exact2annotated_utterance(uttid: UttId, tokens: List[str], exact: dict, meth
     return result
 
 
-def get_saf2_headed_table(allresults: AllResults, method: Method) -> HeadedTable:
+def get_saf2_headed_table(allresults: AllResults, method: Method, saf1=False) -> HeadedTable:
     annotated_utterances = []
     exactbyutt = getexactbyutt(allresults.exactresults)
 
@@ -126,12 +131,12 @@ def get_saf2_headed_table(allresults: AllResults, method: Method) -> HeadedTable
         new_tok = retokenize(tok_meta)
         max_tokens = max(max_tokens, len(new_tok))
 
-        annotated_utterance = exact2annotated_utterance(uttid, new_tok, exactbyutt[uttid], method)
+        annotated_utterance = exact2annotated_utterance(uttid, new_tok, exactbyutt[uttid], method, saf1=saf1)
         annotated_utterances.append(annotated_utterance)
 
     table = []
     for annotated_utterance in annotated_utterances:
-        rows = annotated_utterance.torows(max_tokens, method)
+        rows = annotated_utterance.torows(max_tokens, method, saf1=saf1)
         table.extend(rows)
 
     header = mk_header(max_tokens, method)

@@ -1343,6 +1343,14 @@ def main():
     saf2_header, saf2_table = get_saf2_headed_table(allresults, themethod)
     saf2_wb = mk_saf2_wb(saf2_fullname, saf2_header, saf2_table)
     saf2_wb.close()
+
+    # create saf1 file # ad-hoc and temporarily to remain compatible with SASTA saf files
+    saf2_filename = corefilename + '_saf1' + '.xlsx'
+    saf2_fullname = os.path.join(resultspath, saf2_filename)
+    saf2_header, saf2_table = get_saf2_headed_table(allresults, themethod, saf1=True)
+    saf2_wb = mk_saf2_wb(saf2_fullname, saf2_header, saf2_table)
+    saf2_wb.close()
+
     junk = 0
 
     # platinuminfilefound = False
