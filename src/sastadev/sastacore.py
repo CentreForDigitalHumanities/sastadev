@@ -14,6 +14,7 @@ from sastadev.constants import correctedsuffix, false_start_mode, outtreebanksfo
     self_correction_mode, repetition_mode
 from sastadev.external_functions import str2functionmap
 from sastadev.grammarerrors import find_grammar_errors_in_allresults
+from sastadev.interruptedutterances import getcombinationtree, adaptresults
 from sastadev.macros import expandmacros
 from sastadev.methods import Method, astamethods, stapmethods, tarspmethods
 from sastadev.mismatches import getmarkposition
@@ -32,7 +33,7 @@ from sastadev.stringfunctions import getallrealwords
 from sastadev.targets import get_mustbedone
 from sastadev.treebankfunctions import (find1, getattval, getnodeendmap,
                                         getxmetatreepositions, getxsid,
-                                        getyield, showtree, topcat)
+                                        getyield, is_continuation_tree, is_interrupted_tree, showtree, topcat)
 
 singlewordWquery = """//node[@pt="ww"]/ancestor::node[@cat="top" and count(.//node[@pt!="let" and @pt!="tsw"]) = 1 ] """
 
@@ -175,6 +176,8 @@ def sastacore(origtreebank: Optional[TreeBank], correctedtreebank: TreeBank,
 
         # analysedtrees consists of (uttid, syntree) pairs in the order in which they come in
         analysedtrees: List[(UttId, SynTree)] = []
+        interrupted_tree = None
+        continuation_tree = None
         for syntree in correctedtreebank:
             uttcount += 1
 
@@ -187,11 +190,27 @@ def sastacore(origtreebank: Optional[TreeBank], correctedtreebank: TreeBank,
                 if verbose:
                     print(uttid)
                 analysedtrees.append((uttid, syntree))
+                if is_interrupted_tree(syntree):
+                    interrupted_tree = syntree
+                if is_continuation_tree(syntree) and interrupted_tree is not None:
+                    continuation_tree = syntree
+                    # continuation_tree != interrupted_tree is needed if the codes occur in the same utterance,
+                    # e.g in Auristrain TD26, 7: <bij de keuken> [/] bij de keuken is ə (ka)pot +-, +, (ge)maakt. [+ G]
+                    if continuation_tree != interrupted_tree:
+                        syntree = getcombinationtree(interrupted_tree, continuation_tree)
 
                 doprequeries(syntree, themethod.queries,
                              rawexactresults, allmatches, invalidqueries)
                 docorequeries(syntree, themethod.queries,
                               rawexactresults, allmatches, invalidqueries)
+
+                # continuation_tree != interrupted_tree is needed if the codes occur in the same utterance,
+                # e.g in Auristrain TD26, 7: <bij de keuken> [/] bij de keuken is ə (ka)pot +-, +, (ge)maakt. [+ G]
+                if (continuation_tree is not None  and interrupted_tree is not None and
+                        continuation_tree != interrupted_tree):
+                    rawexactresults = adaptresults(rawexactresults, syntree, interrupted_tree)
+                    interrupted_tree = None
+                    continuation_tree = None
 
                 # showtree(syntree)
                 if uttid in nodeendmap:

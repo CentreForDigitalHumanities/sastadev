@@ -269,6 +269,7 @@ def inuitloop(tok, tokens) -> bool:
         prectoken = tokens[-2]
     result = tok == thetoken and prectoken is not None and prectoken.word == comma
     return result
+
 def mustberemoved(tok, toknode, reducedtokens, reducednodeyield) -> bool:
     wordprops = vuwordslexicon[tok.word]
     aanloop, core = get_aanloop_and_core(reducednodeyield)

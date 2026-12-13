@@ -16,6 +16,7 @@ from lxml import etree
 import sastadev.anonymization
 # from sastadev.lexicon import informlexiconpos, isa_namepart_uc, informlexicon, isa_namepart
 # import lexicon as lex
+from sastadev.CHAT_Annotation import CHAT_self_completion,CHAT_self_interruption, CHAT_interruption
 from sastadev.conf import settings
 from sastadev import correctionlabels
 # from sastadev.macros import expandmacros  # causes import problems
@@ -1259,34 +1260,38 @@ def simpleshow(stree: SynTree, showchildren: bool = True, newline: bool = True) 
 
 
 def simpleshow2(stree: SynTree, showchildren: bool = True) -> None:
-    rel = getattval(stree, 'rel')
-    cat = getattval(stree, 'cat')
-    index = getattval(stree, 'index')
-    indexstr = ':' + index if index != '' else ''
-    begin = getattval(stree, 'begin')
-    end = getattval(stree, 'end')
-    theformat = nodeformatplus if showchildren else nodeformat
-    if cat != '':
-        print(theformat.format(rel, cat, indexstr), end=' ')
-        if showchildren:
-            for child in stree:
-                simpleshow2(child)
-            print(']', end=' ')
-        else:
-            print('{}-{}'.format(begin, end))
-    elif getattval(stree, 'pt') != '':
-        print(nodeformat.format(rel, showtn(stree), indexstr), end=' ')
-    elif getattval(stree, 'pos') != '':
-        print(nodeformat.format(rel, showtn(stree), indexstr), end=' ')
+    if stree.tag != 'node':
+        for child in stree:
+            simpleshow2(child, showchildren=showchildren)
     else:
+        rel = getattval(stree, 'rel')
+        cat = getattval(stree, 'cat')
         index = getattval(stree, 'index')
-        if index != '':
-            print(nodeformat.format(rel, '', indexstr), end=' ')
+        indexstr = ':' + index if index != '' else ''
+        begin = getattval(stree, 'begin')
+        end = getattval(stree, 'end')
+        theformat = nodeformatplus if showchildren else nodeformat
+        if cat != '':
+            print(theformat.format(rel, cat, indexstr), end=' ')
+            if showchildren:
+                for child in stree:
+                    simpleshow2(child)
+                print(']', end=' ')
+            else:
+                print('{}-{}'.format(begin, end))
+        elif getattval(stree, 'pt') != '':
+            print(nodeformat.format(rel, showtn(stree), indexstr), end=' ')
+        elif getattval(stree, 'pos') != '':
+            print(nodeformat.format(rel, showtn(stree), indexstr), end=' ')
         else:
-            # print('top', end=' ')
-            for child in stree:
-                simpleshow2(child)
-            # print(']', end=' ')
+            index = getattval(stree, 'index')
+            if index != '':
+                print(nodeformat.format(rel, '', indexstr), end=' ')
+            else:
+                # print('top', end=' ')
+                for child in stree:
+                    simpleshow2(child)
+                # print(']', end=' ')
 
 
 def showflatxml(elem: SynTree) -> str:
@@ -1370,7 +1375,7 @@ def expandtree(tree: SynTree, basicdict: Dict[str, SynTree], newdict: Dict[str, 
        the expansion is assigned to newdict[idx]
 
     * otherwise the function is called recursively to all children of the top node, creating a new child list, which is
-      appended to a copy if the top node.
+      appended to a copy of the top node.
 
     """
     if bareindexnode(tree):
@@ -2961,6 +2966,39 @@ def switch_nodes(instree: SynTree, node_pos1: int, node_pos2: int) -> SynTree:
     node2.set('begin', str(node_pos1))
     node2.set('end', str(node_pos1 + 1))
     return stree
+
+def is_interrupted_tree(syntree: SynTree) -> bool:
+    interruptions = syntree.xpath(f""".//xmeta[@name="{CHAT_interruption}" or @name="{CHAT_self_interruption}"]""")
+    result = interruptions != []
+    return result
+
+def is_continuation_tree(syntree: SynTree) -> bool:
+    self_completions = syntree.xpath(f""".//xmeta[@name="{CHAT_self_completion}"]""")
+    result = self_completions != []
+    return result
+
+
+def take_tree_part(tree: SynTree, begin: Optional[int]=None, end: Optional[int]=None) -> SynTree:
+    newtree = deepcopy(tree)
+    nodeyield = getnodeyield(newtree)
+    for node in nodeyield:
+        node_end = int(gav(node, 'end'))
+        if (begin is None or node_end >= begin) and (end is None or node_end <= end):
+            pass
+        else:
+            tree_remove(node)
+    return newtree
+
+
+def tree_remove(node: SynTree):
+    parent = node.getparent()
+    if parent is not None and len(parent) == 1:
+        tree_remove(parent)
+    elif parent is not None:
+        parent.remove(node)
+    else:
+        pass
+
 
 if __name__ == '__main__':
     # test()
