@@ -174,6 +174,12 @@ inflate_start = 10
 inflate_step = 10
 
 
+target_speaker_xpath = """.//meta[(@name="role" and @value="Target_Child") or
+                                  (@name="speaker" and @value="CHI") or
+                                  (@name="speaker" and @value="PMA")
+                                ]"""
+
+
 def adjacent(node1: SynTree, node2: SynTree, stree: SynTree) -> bool:
     """
     :param node1:
@@ -2999,6 +3005,10 @@ def tree_remove(node: SynTree):
     else:
         pass
 
+def is_target_speaker_utt(tree: SynTree) -> bool:
+    target_speaker_meta = find1(tree, target_speaker_xpath)
+    result = target_speaker_meta is not None
+    return result
 
 if __name__ == '__main__':
     # test()

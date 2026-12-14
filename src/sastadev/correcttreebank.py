@@ -771,6 +771,8 @@ def correct_stree(stree: SynTree,  corr: CorrectionMode, correctionparameters: C
 
     origutt = getorigutt(stree)
     if origutt is None:
+        origutt = getorigutt(metadatalist[0]) if metadatalist != [] else None
+    if origutt is None:
         settings.LOGGER.error('Missing origutt in utterance {}'.format(uttid))
         origutt = space.join(getyield(stree))
         # return stree, orandalts
