@@ -40,6 +40,8 @@ method_levels = {tarsp: [uiting, 'Sz', 'Zc', 'Wg', 'VVW', sasta_opm, opmerkingen
                  }
 method_header_pairs = {tarsp: default_header_pair, asta: default_header_pair, stap: default_header_pair}
 
+alternatives = {sasta_opm: sasta_opm_full, sasta_opm_full: sasta_opm}
+
 @dataclass
 class AnnotatedUtterance:
     uttid: UttId
@@ -98,8 +100,10 @@ def exact2annotated_utterance(uttid: UttId, tokens: List[str], exact: dict, meth
             theitem = method.queries[qid].item if val == qid else val
             if saf1 and thelevel in [sasta_opm_full, sasta_opm]:
                 thelevel = opmerkingen
+            if thelevel == sasta_opm_full:
+                thelevel = sasta_opm
             if thelevel in levels:
-                if  len(levels[thelevel]) > position:
+                if len(levels[thelevel]) > position:
                     levels[thelevel][position].append(theitem)
                 else:
                     settings.LOGGER.error(f'{position} not in {thelevel} for {theitem} in {uttid}: {str(tokens)}; {str(levels[thelevel])}')
