@@ -7,7 +7,7 @@ from sastadev.lexicon import de, dets, nochildword, preferably_intransitive_verb
     validword, \
     wordsunknowntoalpinolexicondict, wrongposlemmaslexicon, wrongposwordslexicon
 from sastadev.macros import expandmacros
-from sastadev.metadata import (Meta,  defaultpenalty,
+from sastadev.metadata import (Meta, defaultpenalty, remove_md_duplicates,
                                ADULTSPELLINGCORRECTION, ALLSAMPLECORRECTIONS, BASICREPLACEMENTS, CONTEXT,
                                HISTORY, CHILDRENSPELLINGCORRECTION, THISSAMPLECORRECTIONS, replacementsubsources
                                )
@@ -543,7 +543,7 @@ def getpredm(tree):
 
 def compute_penalty(nt: SynTree, md: List[Meta], method: Method = defaultmethod) -> Penalty:
     totalpenalty = 0
-    for meta in md:
+    for meta in remove_md_duplicates(md):
         totalpenalty += meta.penalty
     return totalpenalty
 
