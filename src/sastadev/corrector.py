@@ -1840,7 +1840,7 @@ def getalternativetokenmds(tokenmd: TokenMD,  tokens: List[Token], tokenctr: int
     #                                     backplacement=bpl_none)
 
     # some words are wrongly analysed as a non-verb : pas while mostly past is meant
-    paspastlikewords = {'pas': 'past'}
+    paspastlikewords = {'pas': 'past', 'begin':'begint'}
     if token.word in paspastlikewords:
         newwords = [paspastlikewords[token.word]]
         valvalue = 'Coda reduction, final t drop'
